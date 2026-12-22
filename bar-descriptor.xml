@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!--
+
+   Copyright (c) 2011-2015 BlackBerry Limited.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+-->
+<qnx xmlns="http://www.qnx.com/schemas/application/1.0">
+
+<!-- BlackBerry 10 application descriptor file.
+
+    Specifies parameters for identifying, installing, and launching native applications on BlackBerry 10.
+
+-->
+
+    <!-- A universally unique application identifier. Must be unique across all BlackBerry 10 applications.
+         Using a reverse DNS-style name as the id is recommended. (Eg. com.example.ExampleApplication.) Required. -->
+    <id>com.fremantle.NeteaseMusic</id>
+    <configuration name="Device-Debug">
+       <platformArchitecture>armle-v7</platformArchitecture>
+       <asset path="arm/o.le-v7-g/NeteaseMusic" entry="true" type="Qnx/Elf">NeteaseMusic</asset>
+    </configuration>
+    <configuration name="Device-Release">
+       <entryPointType>Qnx/Cascades</entryPointType>
+       <platformArchitecture>armle-v7</platformArchitecture>
+       <asset path="arm/o.le-v7/NeteaseMusic.so" entry="true" type="Qnx/Elf">NeteaseMusic.so</asset>
+    </configuration>
+    <configuration name="Device-Profile">
+       <platformArchitecture>armle-v7</platformArchitecture>
+       <asset path="arm-p/o.le-v7-g/NeteaseMusic" entry="true" type="Qnx/Elf">NeteaseMusic</asset>
+    </configuration>
+    <configuration name="Simulator-Debug">
+       <platformArchitecture>x86</platformArchitecture>
+       <asset path="x86/o-g/NeteaseMusic" entry="true" type="Qnx/Elf">NeteaseMusic</asset>
+    </configuration>
+
+    <!-- The name that is displayed in the BlackBerry 10 application installer.
+         May have multiple values for each language. See samples or xsd schema file. Optional. -->
+
+    <!-- A string value of the format <0-999>.<0-999>.<0-999> that represents application version which can be used to check for application upgrade.
+         Values can also be 1-part or 2-part. It is not necessary to have a 3-part value.
+         An updated version of application must have a versionNumber value higher than the previous version. Required. -->
+    <versionNumber>1.0.9</versionNumber>
+
+    <!-- Fourth digit segment of the package version. First three segments are taken from the
+         <versionNumber> element.  Must be an integer from 0 to 2^16-1 -->
+    <buildId>0</buildId>
+
+    <!-- A string value (such as "v1", "2.5", or "Alpha 1") that represents the version of the application, as it should be shown to users. Optional. -->
+    <!-- <versionLabel></versionLabel> -->
+
+    <!-- Description, displayed in the BlackBerry 10 application installer.
+         May have multiple values for each language. See samples or xsd schema file. Optional. -->
+    <description>The NeteaseMusic application</description>
+
+    <!-- Copyright information. Optional. -->
+    <!-- <copyright></copyright> -->
+
+    <!--  Name of author which is used for signing. Must match the developer name of your development certificate. -->
+    <name>&#x8f6e;&#x6613;&#x4e91;&#x97f3;&#x4e50;</name>
+    <category>core.media</category>
+    <author>QinYu</author>
+
+    <!--  Unique author ID assigned by signing authority. Required if using debug tokens. -->
+    <!-- <authorId>ABC1234YjsnUk235h</authorId> -->
+
+    <initialWindow>
+        <autoOrients>false</autoOrients>
+        <aspectRatio>portrait</aspectRatio>
+        <systemChrome>none</systemChrome>
+    </initialWindow>
+
+    <!--
+        应用图标（114x114）。
+        照 BBTieba 的写法：<icon> 引用 + 显式 <asset> 打包，两者都要有，
+        否则 icon.png 不会被打进 bar（表现为用默认/空白图标）。
+    -->
+    <icon>
+        <image>icon.png</image>
+    </icon>
+
+    <asset path="icon.png">icon.png</asset>
+    <asset path="assets">assets</asset>
+
+    <!-- Locale support -->
+    <asset path="translations" dest="qm">
+        <include name="*.qm"/>
+    </asset>
+
+    <!-- Request permission to execute native code.  Required for native applications. -->
+    <permission system="true">run_native</permission>
+
+    <!-- 网络访问权限：所有网易接口都需要。
+         缺了这一条时请求会直接失败（表现为网络错误），排查起来很费时间。 -->
+    <permission>access_internet</permission>
+
+    <!-- ★★ 共享目录访问权限。
+
+         现在【只剩一个用途】：清理旧版本留在
+         /accounts/1000/shared/documents/nm-cover 下的封面副本 ——
+         那个目录会被设备的媒体扫描器索引，导致专辑图出现在用户相册里
+         （见 MusicController::purgeLegacySharedCovers）。清它需要这条权限。
+
+         ★ 封面本身【不需要】拷到共享目录：Active Frame 的 cover 是【应用
+           进程】渲染的，私有沙箱里的原图它读得到（真机实测通过）。
+           1.0.3 之前拷过一份，那次"必须拷贝"的判断是错的。
+
+         等确认用户都升上来之后，这条权限可以连同那段清理代码一起去掉。 -->
+    <permission>access_shared</permission>
+
+    <!-- ★★ 后台运行权限（音乐 app 必加）。
+
+         没有这一条时，应用一旦进入后台（锁屏、切到别的应用、回到多任务视图），
+         Navigator 会把整个进程【挂起（suspend）】—— 所有线程停摆，Qt 事件
+         循环不再转。
+
+         表现是一个很迷惑人的现象：
+             · 锁屏后音乐【还在响】
+             · 但一首放完就【停在那，不切下一首】
+         原因在于：声音是 mm-renderer（系统里独立的音频服务进程）在解码输出，
+         我们进程被挂起了它照样在放；可"这首歌播完了"这个事件
+         （MediaPlayer 的 playbackCompleted，走 BPS 事件投递）是发给【我们进程】
+         的 —— 进程被挂起就收不到，自动切歌自然不会发生。
+
+         加上这一条之后进程在后台继续运行，playbackCompleted 能正常收到。
+         所有官方要在后台继续干活的样例（AudioAccessory / VideoPlayerSample /
+         SensorDemo…）都声明了它。
+    -->
+    <permission>run_when_backgrounded</permission>
+
+    <env var="LD_LIBRARY_PATH" value="app/native/lib:/usr/lib/qt4/lib"/>
+    <!-- 主题：default = 跟随系统（真机设了暗色就是暗色，模拟器默认亮色）。
+         想固定外观改这里：bright?primaryColor=0xC20C0C（强制亮色）
+                          dark?primaryColor=0xC20C0C（强制暗色） -->
+    <env var="CASCADES_THEME" value="default?primaryColor=0xC20C0C"/>
+
+</qnx>
